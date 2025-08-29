@@ -13,3 +13,4 @@
 - Document kind of snippet
 - WhatsApp phone number kind of snippet
 - text to speech
+- Algo más?
