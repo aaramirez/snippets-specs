@@ -192,14 +192,17 @@ Use the included test page for debugging:
 1. User selects text on webpage
 2. Presses `Ctrl+Shift+S`
 3. Content script captures selection
-4. Sends to background for validation and storage
-5. Shows success notification
+4. **NEW**: Auto-detects if text is a URL
+5. Sends to background with URL metadata
+6. Background validates and stores snippet
+7. Shows success notification
 
 **Via Manual Input:**
 1. User clicks "+" button in popup
 2. Enters title and content manually
-3. Saves via background script
-4. Updates popup display
+3. **NEW**: System detects URLs in content
+4. Saves via background script with URL flag
+5. Updates popup display with URL styling if applicable
 
 #### 2. Snippet Management
 
@@ -217,6 +220,23 @@ Use the included test page for debugging:
 - Click copy button in popup
 - Uses modern clipboard API with fallback
 - Shows success feedback
+
+#### 4. URL Snippet Features
+
+**URL Detection:**
+- Automatic detection when saving snippets
+- Uses regex pattern matching and URL validation
+- Only applies to actual URLs, not regular text
+
+**URL Snippet Display:**
+- Blue-colored content with underline styling
+- 🔗 URL type badge
+- Dedicated URL button in actions
+
+**URL Opening:**
+- One-click URL opening in new background tab
+- Automatic protocol addition (http:// if missing)
+- Maintains user workflow focus
 
 #### 3. Data Storage
 

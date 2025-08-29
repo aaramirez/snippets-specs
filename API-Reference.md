@@ -63,6 +63,18 @@ Placeholder function for snippet editing (future implementation).
 **Current Behavior:**
 - Shows "Edit functionality coming soon!" notification
 
+#### `openUrlInNewTab(url: string) → void`
+
+Opens a URL in a new browser tab.
+
+**Parameters:**
+- `url` (string): The URL to open (will add http:// if protocol is missing)
+
+**Behavior:**
+- Opens URL in new background tab (not focused)
+- Automatically adds http:// protocol if missing
+- Logs the action to console for debugging
+
 ### Utility Functions
 
 #### `escapeHtml(text: string) → string`
@@ -93,6 +105,28 @@ Formats ISO date string to localized date format.
 ```javascript
 const formatted = formatDate('2025-01-01T10:00:00Z');
 // Returns: "1/1/2025" (localized format)
+```
+
+#### `isValidUrl(string: string) → boolean`
+
+Detects if a string contains a valid URL pattern.
+
+**Parameters:**
+- `string` (string): Text to test for URL pattern
+
+**Returns:** true if the string contains a valid URL, false otherwise
+
+**URL Detection Logic:**
+1. Trim whitespace from input
+2. Test against common URL regex pattern
+3. Validate using URL constructor with protocol fallback
+4. Return false for non-URL text
+
+**Example:**
+```javascript
+isValidUrl('https://github.com/user/repo'); // Returns: true
+isValidUrl('Visit google.com for search'); // Returns: false
+isValidUrl('This is just text'); // Returns: false
 ```
 
 ## Background Script API
@@ -369,9 +403,25 @@ Handles keyboard navigation in popup.
   url: string,             // Source URL (optional)
   pageTitle: string,       // Source page title (optional)
   createdAt: string,       // ISO 8601 creation timestamp
-  updatedAt: string        // ISO 8601 last update timestamp
+  updatedAt: string,       // ISO 8601 last update timestamp
+  isUrl?: boolean          // Auto-detected: true if content is a valid URL
 }
 ```
+
+### URL Snippet Features
+
+URL snippets receive special treatment in the UI:
+
+**Visual Indicators:**
+- Blue-colored content text
+- Underlined text styling
+- 🔗 URL type badge
+- Dedicated URL button in actions
+
+**Functionality:**
+- URL button opens link in new background tab
+- Copy button copies URL to clipboard
+- Standard edit/delete operations available
 
 ### Settings Object
 

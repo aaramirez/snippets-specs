@@ -141,7 +141,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Text selection and snippet creation
+// Enhanced text selection and URL detection
 async function handleSaveSnippet() {
   const selectedText = getSelectedText();
 
@@ -150,20 +150,41 @@ async function handleSaveSnippet() {
     return;
   }
 
-  // Send to background script for storage
+  // Auto-detect URLs for special treatment
+  const isUrl = isValidUrl(selectedText);
+
+  // Send to background with URL detection metadata
   const response = await chrome.runtime.sendMessage({
     action: 'SAVE_SNIPPET',
     data: {
       title: generateSnippetTitle(selectedText),
       content: selectedText,
       url: pageInfo.url,
-      category: 'web'
+      category: isUrl ? 'urls' : 'web',
+      isUrl: isUrl // Flag for UI special handling
     }
   });
+}
 
-  if (response.success) {
-    showNotification('Snippet saved!', 'success');
-    highlightSelection();
+// URL Detection Utility
+function isValidUrl(string) {
+  const trimmed = string.trim();
+  const urlPattern = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/i;
+
+  if (!urlPattern.test(trimmed)) {
+    return false;
+  }
+
+  try {
+    new URL(trimmed);
+    return true;
+  } catch (_) {
+    try {
+      new URL('http://' + trimmed);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 ```
@@ -184,21 +205,59 @@ let snippets = [];
 let filteredSnippets = [];
 let currentFilter = '';
 
-// UI event handling with proper delegation
+// Enhanced snippet element creation with URL detection
 function createSnippetElement(snippet) {
   const element = document.createElement('div');
+
+  // Auto-detect if content is a URL
+  const isUrl = isValidUrl(snippet.content.trim());
+
   element.innerHTML = `
-    <button class="btn-copy" data-snippet-id="${snippet.id}">📋</button>
-    <button class="btn-edit" data-snippet-id="${snippet.id}">✏️</button>
-    <button class="btn-delete" data-snippet-id="${snippet.id}">🗑️</button>
+    <div class="snippet-header">
+      <h3 class="snippet-title">${escapeHtml(snippet.title || 'Untitled')}</h3>
+      <div class="snippet-actions">
+        <button class="btn-copy" data-snippet-id="${snippet.id}" title="Copy to clipboard">
+          <svg class="icon-copy"><!-- Copy icon --></svg>
+        </button>
+        <button class="btn-edit" data-snippet-id="${snippet.id}" title="Edit snippet">
+          <svg class="icon-edit"><!-- Edit icon --></svg>
+        </button>
+        ${isUrl ? `
+        <button class="btn-url" data-url="${escapeHtml(snippet.content.trim())}" title="Open URL in new tab">
+          <svg class="icon-url"><!-- URL icon --></svg>
+        </button>
+        ` : ''}
+        <button class="btn-delete" data-snippet-id="${snippet.id}" title="Delete snippet">
+          <svg class="icon-delete"><!-- Delete icon --></svg>
+        </button>
+      </div>
+    </div>
+    <div class="snippet-content ${isUrl ? 'snippet-url' : ''}">${escapeHtml(snippet.content)}</div>
+    ${isUrl ? '<span class="snippet-type">🔗 URL</span>' : ''}
   `;
 
-  // Add event listeners using data attributes
+  // Add event listeners with enhanced functionality
   element.querySelector('.btn-copy').addEventListener('click', () => {
     window.copySnippet(snippet.id);
   });
 
+  // URL button for URL snippets
+  const urlBtn = element.querySelector('.btn-url');
+  if (urlBtn) {
+    urlBtn.addEventListener('click', () => {
+      openUrlInNewTab(snippet.content.trim());
+    });
+  }
+
   return element;
+}
+
+// URL opening function
+function openUrlInNewTab(url) {
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    url = 'http://' + url;
+  }
+  chrome.tabs.create({ url: url, active: false });
 }
 ```
 
@@ -225,11 +284,28 @@ Options Page  → Background Script → Storage API
 ### Data Flow Example (Saving a Snippet):
 
 1. **User Action**: Presses `Ctrl+Shift+S` with selected text
-2. **Content Script**: Captures text selection and sends message
-3. **Background Script**: Receives message, validates data, stores snippet
-4. **Storage API**: Persists data to Chrome's local storage
-5. **Response**: Background script sends success/error response
-6. **UI Feedback**: Content script shows notification to user
+2. **Content Script**: Captures text selection and auto-detects URLs
+3. **URL Detection**: Determines if content is a valid URL for special treatment
+4. **Content Script**: Sends message with URL metadata to background
+5. **Background Script**: Receives message, validates data, stores snippet
+6. **Storage API**: Persists data to Chrome's local storage
+7. **Response**: Background script sends success/error response
+8. **UI Feedback**: Content script shows notification to user
+
+### Enhanced Data Flow (URL Snippets):
+
+**URL Detection Process:**
+1. **Text Analysis**: Content script analyzes selected text for URL patterns
+2. **Pattern Matching**: Uses regex to identify common URL structures
+3. **Validation**: Confirms URL validity using URL constructor
+4. **Metadata Addition**: Adds `isUrl` flag and category information
+5. **UI Enhancement**: Popup applies special styling and URL button for URL snippets
+
+**URL Opening Process:**
+1. **Button Click**: User clicks URL button in snippet actions
+2. **Protocol Check**: Automatically adds http:// if missing
+3. **Tab Creation**: Opens URL in new background tab using `chrome.tabs.create`
+4. **User Feedback**: Logs action and maintains current workflow focus
 
 ### Storage Schema
 

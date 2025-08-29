@@ -28,30 +28,35 @@ flowchart TD
 flowchart TD
     A[User clicks extension icon] --> B[Popup opens]
     B --> C[Background loads snippets from storage]
-    C --> D[Popup displays snippet list]
+    C --> D[Popup displays snippet list with URL detection]
     D --> E{User Action}
 
     E -->|Search| F[Filter snippets by search term]
     E -->|Copy| G[Copy snippet to clipboard]
-    E -->|Edit| H[Open edit interface]
-    E -->|Delete| I[Show confirmation dialog]
-    E -->|Create| J[Show create snippet form]
+    E -->|URL| H[Open URL in new tab]
+    E -->|Edit| I[Open edit interface]
+    E -->|Delete| J[Show confirmation dialog]
+    E -->|Create| K[Show create snippet form]
 
     F --> D
-    G --> K[Show success feedback]
-    H --> L[Update snippet in storage]
-    I --> M[Delete from storage]
-    J --> N[Save new snippet]
+    G --> L[Show success feedback]
+    H --> M[Open URL in background tab]
+    I --> N[Update snippet in storage]
+    J --> O[Delete from storage]
+    K --> P[Save new snippet with URL detection]
 
-    K --> D
     L --> D
     M --> D
     N --> D
+    O --> D
+    P --> D
 
     style A fill:#e1f5fe
     style D fill:#f3e5f5
-    style K fill:#e8f5e8
-    style M fill:#ffebee
+    style H fill:#2196f3
+    style M fill:#2196f3
+    style L fill:#e8f5e8
+    style O fill:#ffebee
 ```
 
 ### Data Flow Architecture
